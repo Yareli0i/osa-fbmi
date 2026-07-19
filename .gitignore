@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+osa.db
+data/feedback_ban_list.json
+data/roster_export/
