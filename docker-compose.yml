@@ -1,0 +1,56 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: osa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-osa_password}
+      POSTGRES_DB: osa
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U osa -d osa"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  bot:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://osa:${POSTGRES_PASSWORD:-osa_password}@db:5432/osa
+    volumes:
+      - ./photos:/app/photos:ro
+      - ./data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    build: .
+    command: python -m osa.backend.main
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://osa:${POSTGRES_PASSWORD:-osa_password}@db:5432/osa
+      BACKEND_HOST: 0.0.0.0
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  feedback:
+    build: .
+    command: python -m osa.feedback.main
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
