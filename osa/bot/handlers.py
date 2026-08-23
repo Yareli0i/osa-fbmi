@@ -53,6 +53,11 @@ async def change_group_handler(message: Message, state: FSMContext):
         await state.set_state(Registration.group)
         await message.answer(texts.WELCOME_UNREGISTERED)
         return
+    # Група фіксується з першим голосом, інакше можна було б обійти всі групи
+    # й оцінити викладачів, яких студент ніколи не мав.
+    if await commands.has_any_vote(user.id):
+        await message.answer(texts.GROUP_LOCKED)
+        return
     group = await commands.get_group(user.group_id) if user.group_id else None
     await state.set_state(Registration.group)
     await message.answer(texts.CHANGE_GROUP.format(group_name=group.name if group else '—'))

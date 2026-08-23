@@ -106,6 +106,14 @@ async def get_question(question_id: int) -> Question | None:
 
 # --- Голосування ---
 
+async def has_any_vote(user_id: int) -> bool:
+    async with Session() as session:
+        mark = await session.scalar(
+            select(VotedMark).where(VotedMark.user_id == user_id).limit(1)
+        )
+        return mark is not None
+
+
 async def has_voted(user_id: int, teacher_id: int) -> bool:
     async with Session() as session:
         mark = await session.scalar(
