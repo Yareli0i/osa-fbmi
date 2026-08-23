@@ -4,6 +4,7 @@ import logging
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
+from aiogram.types import BotCommand
 
 from osa import config
 from osa.bot.handlers import router
@@ -30,6 +31,13 @@ async def main():
     dp = Dispatcher()
     dp.message.outer_middleware(ThrottleMiddleware(config.ANTIFLOOD_RATE))
     dp.include_router(router)
+
+    await bot.set_my_commands([
+        BotCommand(command='start', description='Обрати викладача'),
+        BotCommand(command='list', description='Список викладачів групи'),
+        BotCommand(command='group', description='Змінити групу'),
+        BotCommand(command='cancel', description='Скасувати поточну дію'),
+    ])
 
     try:
         await dp.start_polling(bot)

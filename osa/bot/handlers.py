@@ -46,7 +46,19 @@ async def start_handler(message: Message, state: FSMContext):
         await message.answer(texts.WELCOME_UNREGISTERED)
 
 
-@router.message(Command('start', 'list', 'ls', 'start_poll'), ~StateFilter(None))
+@router.message(Command('group'), StateFilter(None))
+async def change_group_handler(message: Message, state: FSMContext):
+    user = await commands.get_user_by_tg_id(message.from_user.id)
+    if user is None:
+        await state.set_state(Registration.group)
+        await message.answer(texts.WELCOME_UNREGISTERED)
+        return
+    group = await commands.get_group(user.group_id) if user.group_id else None
+    await state.set_state(Registration.group)
+    await message.answer(texts.CHANGE_GROUP.format(group_name=group.name if group else '—'))
+
+
+@router.message(Command('start', 'list', 'ls', 'start_poll', 'group'), ~StateFilter(None))
 async def busy_handler(message: Message):
     await message.answer(
         'Ви зараз проходите опитування або реєстрацію.\n'
@@ -76,10 +88,14 @@ async def confirm_group_handler(call: CallbackQuery, callback_data: GroupConfirm
     if callback_data.confirm:
         data = await state.get_data()
         await state.clear()
+        group = await commands.get_group(data['group_id'])
         if await commands.get_user_by_tg_id(call.from_user.id) is None:
             # username свідомо не зберігаємо — опитування анонімне
             await commands.add_user(tg_id=call.from_user.id, group_id=data['group_id'])
-        await call.message.answer(texts.REGISTERED)
+            await call.message.answer(texts.REGISTERED)
+        else:
+            await commands.set_user_group(call.from_user.id, data['group_id'])
+            await call.message.answer(texts.GROUP_CHANGED.format(group_name=group.name))
     else:
         await state.set_state(Registration.group)
         await call.message.answer(texts.SEND_GROUP_AGAIN)

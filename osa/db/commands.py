@@ -20,6 +20,14 @@ async def add_user(tg_id: int, group_id: int, username: str | None = None) -> Us
         return user
 
 
+async def set_user_group(tg_id: int, group_id: int) -> None:
+    async with Session() as session:
+        user = await session.scalar(select(User).where(User.tg_id == tg_id))
+        if user is not None:
+            user.group_id = group_id
+            await session.commit()
+
+
 # --- Групи ---
 
 async def get_group(group_id: int) -> Group | None:
